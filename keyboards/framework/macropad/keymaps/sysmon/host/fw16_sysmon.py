@@ -61,6 +61,10 @@ The ring0 sources (ryzenadj, LibreHardwareMonitorLib) need the script elevated.
 Installed, it runs as the FW16Sysmon boot-start service (service.py, set up by
 the installer or --install-service). Run it in an elevated console to try it
 out; stop the service first, as the macropad has a single raw-HID endpoint.
+
+The command line people type is macropad-sysmon (macropad_sysmon.py): it runs
+this module's main() with these flags for most of its commands, and
+`macropad-sysmon run` is this loop (with the service paused around it).
 """
 
 import argparse
@@ -3148,14 +3152,23 @@ def gather(sources, gpu, charge_limit, apu, nv, ryzen, args, cache):
     }
 
 
-def build_parser():
+def build_parser(prog=None, engine_only=False):
     """Build the CLI parser.
 
     Split out of main() so config.py can rewrite the defaults from the INI
     before parsing (an explicit flag then still wins over the file) and so the
     service and installer entry points can reuse the exact same options.
+
+    engine_only builds the parser of `macropad-sysmon run`: the engine's
+    options and --config. The one-shot actions are commands of their own
+    there, so they are left out of its --help (still accepted, and the
+    same options either way, which is what config.py's [cli] check reads).
     """
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    def act(text):
+        return argparse.SUPPRESS if engine_only else text
+
+    parser = argparse.ArgumentParser(prog=prog,
+                                     description=__doc__.splitlines()[0])
     parser.add_argument("--interval", type=float, default=0.4,
                         help="seconds between updates (default: 0.4)")
     parser.add_argument("--min-led", type=int, default=8,
@@ -3194,68 +3207,73 @@ def build_parser():
                              "in Program Files and in every user's winget "
                              "install if unset; the service cannot rely on PATH)")
     parser.add_argument("--fetch-lhm", action="store_true",
-                        help="download LibreHardwareMonitorLib + HidSharp DLLs "
-                             "into lib/ and exit (needs pythonnet at runtime); "
-                             "files already present are kept")
+                        help=act("download LibreHardwareMonitorLib + HidSharp "
+                                 "DLLs into lib/ and exit (needs pythonnet at "
+                                 "runtime); files already present are kept"))
     parser.add_argument("--force", action="store_true",
-                        help="with --fetch-lhm: re-download even if the DLLs "
-                             "are already there")
+                        help=act("with --fetch-lhm: re-download even if the "
+                                 "DLLs are already there"))
     parser.add_argument("--verbose", action="store_true",
                         help="print each tick's per-row descriptors")
     parser.add_argument("--bootloader", action="store_true",
-                        help="reboot the macropad into its UF2 bootloader "
-                             "(RPI-RP2 drive) and exit")
+                        help=act("reboot the macropad into its UF2 bootloader "
+                                 "(RPI-RP2 drive) and exit"))
     parser.add_argument("--version", action="version",
-                        version=f"fw16-sysmon {__version__}")
+                        version=f"fw16-sysmon {__version__}",
+                        **({"help": argparse.SUPPRESS} if engine_only else {}))
 
-    deployment = parser.add_argument_group(
+    deployment = parser if engine_only else parser.add_argument_group(
         "deployment", "packaging, service and firmware management")
     deployment.add_argument("--config", default=None, metavar="PATH",
                             help="tunables INI to load (default: "
                                  "%%ProgramData%%\\FW16Sysmon\\sysmon.ini when "
                                  "installed, else sysmon.ini beside the script)")
     deployment.add_argument("--write-default-config", action="store_true",
-                            help="write a fully commented default INI to the "
-                                 "config path and exit (never overwrites)")
+                            help=act("write a fully commented default INI to "
+                                     "the config path and exit (never "
+                                     "overwrites)"))
     deployment.add_argument("--selftest", action="store_true",
-                            help="probe every data source and dependency, "
-                                 "report what works and how to fix what does not")
+                            help=act("probe every data source and dependency, "
+                                     "report what works and how to fix what "
+                                     "does not"))
     deployment.add_argument("--json", action="store_true",
-                            help="with --selftest: emit machine-readable JSON "
-                                 "(consumed by the installer)")
+                            help=act("with --selftest: emit machine-readable "
+                                     "JSON (consumed by the installer)"))
     deployment.add_argument("--flash", nargs="?", const=True, default=None,
                             metavar="UF2",
-                            help="flash firmware onto the macropad: jump to the "
-                                 "bootloader, wait for the RPI-RP2 drive, copy "
-                                 "the image, wait for it to come back "
-                                 "(default: the bundled .uf2)")
+                            help=act("flash firmware onto the macropad: jump to "
+                                     "the bootloader, wait for the RPI-RP2 "
+                                     "drive, copy the image, wait for it to "
+                                     "come back (default: the bundled .uf2)"))
     deployment.add_argument("--service", action="store_true",
                             help=argparse.SUPPRESS)  # SCM entry point
     deployment.add_argument("--install-service", action="store_true",
-                            help="register the boot-start LocalSystem service")
+                            help=act("register the boot-start LocalSystem "
+                                     "service"))
     deployment.add_argument("--uninstall-service", action="store_true",
-                            help="stop and deregister the service")
+                            help=act("stop and deregister the service"))
     deployment.add_argument("--start-service", action="store_true",
-                            help="start the installed service")
+                            help=act("start the installed service"))
     deployment.add_argument("--stop-service", action="store_true",
-                            help="stop the installed service")
+                            help=act("stop the installed service"))
     deployment.add_argument("--restart-service", action="store_true",
-                            help="restart the service (apply sysmon.ini changes)")
+                            help=act("restart the service (apply sysmon.ini "
+                                     "changes)"))
 
-    limitlog = parser.add_argument_group(
+    limitlog = parser if engine_only else parser.add_argument_group(
         "limit log", "the long-term record of what held the CPU and dGPU back")
     limitlog.add_argument("--limit-report", action="store_true",
-                          help="tally the limit log: which limits bound, how "
-                               "long, under what conditions, and exit")
+                          help=act("tally the limit log: which limits bound, "
+                                   "how long, under what conditions, and exit"))
     limitlog.add_argument("--report-days", type=float, default=None,
                           metavar="N",
-                          help="with --limit-report: only the last N days")
+                          help=act("with --limit-report: only the last N days"))
     limitlog.add_argument("--export-csv", default=None, metavar="DIR",
-                          help="with --limit-report: also write every table "
-                               "as CSV into DIR")
+                          help=act("with --limit-report: also write every "
+                                   "table as CSV into DIR"))
     limitlog.add_argument("--limitlog-db", default=None, metavar="PATH",
-                          help="with --limit-report: read this copy of "
-                               "limitlog.sqlite instead")
+                          help=act("with --limit-report: read this copy of "
+                                   "limitlog.sqlite instead"))
     return parser
 
 
@@ -3284,7 +3302,12 @@ def bootloader_jump(dev):
     dev.write(b"\x00\x0b" + b"\xfe" * (REPORT_LEN - 1))
 
 
-def main(argv=None, stop_event=None, resume_check=None):
+def main(argv=None, stop_event=None, resume_check=None, prog=None,
+         engine_only=False):
+    """The engine's command line (fw16-sysmon.exe, the service, Setup).
+
+    prog / engine_only: how `macropad-sysmon run` calls it (see build_parser).
+    """
     # Redirected (Setup's [Run] steps, a pipe), stdout is in the ANSI code
     # page: a path or name outside it would raise mid-command -- after the
     # work is done, failing the exit code callers check. Replace instead.
@@ -3296,11 +3319,12 @@ def main(argv=None, stop_event=None, resume_check=None):
     # --service is dispatched before anything else: the SCM expects the process
     # to hand itself to the control dispatcher promptly, and the engine run it
     # subsequently starts loads the config itself.
-    if "--service" in (argv if argv is not None else sys.argv[1:]):
+    if not engine_only and \
+            "--service" in (argv if argv is not None else sys.argv[1:]):
         import service
         return service.run_dispatcher()
 
-    parser = build_parser()
+    parser = build_parser(prog, engine_only)
     import config
     # Pass this module object explicitly: run as a script it is registered as
     # __main__, so config could not find it by name without importing a second,
