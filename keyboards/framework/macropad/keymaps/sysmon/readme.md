@@ -21,8 +21,8 @@ normally — the stats ride on a private custom-value channel, `0x42`):
 toggle (Framework's stock layer). It switches the whole pad dark, bars
 included, and the pad remembers that across restarts; press it again to bring
 them back. VIA's "All Off" switches it off the same way (kept across
-restarts once VIA saves it), and the same key brings it back. The service log and `--selftest`
-both say when the pad is dark for this reason; limit messages due meanwhile
+restarts once VIA saves it), and the same key brings it back. The service log,
+`macropad-sysmon status` and the self-test all say when the pad is dark for this reason; limit messages due meanwhile
 are dropped, not saved up.
 
 ## Boot rainbow
@@ -82,7 +82,7 @@ If the host later goes away:
   back in. The warning is black-and-yellow caution stripes; which variant is
   `SYSMON_WARN_STYLE` in `keymap.c`: 1 static "/" bands, 2 static "\\" bands,
   3 static and slowly breathing, 4 blinking slowly, 5 stepping like barrier
-  chaser lights. `bootanim_preview.py warn` previews them.
+  chaser lights. `macropad-sysmon anim warn` previews them.
 - **The laptop slept**: no warning. Silence across a USB suspend is expected.
 
 The goodbye needs the host from this version; an older installed service just
@@ -90,26 +90,33 @@ goes quiet when stopped, which the macropad reads as a vanished host.
 
 Brightness (`BOOT_BRIGHTNESS`, same scale as the host's brightness byte) and the
 hue span (`BOOT_HUE_START`/`BOOT_HUE_END`) are defines in `keymap.c`. To preview
-animations without power-cycling, use `host/bootanim_preview.py`. It needs
-`hidapi`, so run it with the host venv's interpreter — from an **elevated**
-prompt, since that interpreter is requireAdministrator-manifested. It is safe
-alongside the running service. From `host\`:
+animations without power-cycling, use [`macropad-sysmon`](#the-macropad-sysmon-command).
+These commands only talk raw HID to the pad, so they need no administrator
+rights, and they are safe alongside the running service:
 
 ```powershell
-.venv\Scripts\python.exe -I bootanim_preview.py          # every animation, each named by dots
-.venv\Scripts\python.exe -I bootanim_preview.py 7-12 x2  # a range, twice
-.venv\Scripts\python.exe -I bootanim_preview.py 5        # just one (5 x3: three times)
-.venv\Scripts\python.exe -I bootanim_preview.py 17 --speed 0.25  # at a quarter of the speed (0.1 to 10; trace N too)
-.venv\Scripts\python.exe -I bootanim_preview.py boot     # the next power-up pick, as a boot plays it
-.venv\Scripts\python.exe -I bootanim_preview.py status   # boot counter + this power-up's pick
-.venv\Scripts\python.exe -I bootanim_preview.py reboot   # restart the macropad, like replugging it
-.venv\Scripts\python.exe -I bootanim_preview.py reboot 5 # five starts in a row, each after the last finished
-.venv\Scripts\python.exe -I bootanim_preview.py text FRAMEWORK FRAmEWORK -r 3   # A/B, three times
-.venv\Scripts\python.exe -I bootanim_preview.py text FRAMEWORK16 -s ticker -c letters
-.venv\Scripts\python.exe -I bootanim_preview.py msg "CPU STAPM 28W" "GPU HOT 87C" -c green  # limit messages, over the live bars
-.venv\Scripts\python.exe -I bootanim_preview.py trace    # what the LEDs were sent over the last ~13 s
-.venv\Scripts\python.exe -I bootanim_preview.py trace 1  # animation 1 and the fade into the bars after it (trace 1 x3: three times)
+macropad-sysmon anim                # every animation, each named by dots
+macropad-sysmon anim 7-12 x2        # a range, twice
+macropad-sysmon anim 5              # just one (5 x3: three times)
+macropad-sysmon anim 17 --speed 0.25  # at a quarter of the speed (0.1 to 10; trace N too)
+macropad-sysmon anim boot           # the next power-up pick, as a boot plays it
+macropad-sysmon anim stop           # stop a running replay
+macropad-sysmon status              # boot counter + this power-up's pick (and the service)
+macropad-sysmon reboot              # restart the macropad, like replugging it
+macropad-sysmon reboot 5            # five starts in a row, each after the last finished
+macropad-sysmon text FRAMEWORK FRAmEWORK -r 3   # A/B, three times
+macropad-sysmon text FRAMEWORK16 -s ticker -c letters
+macropad-sysmon msg "CPU STAPM 28W" "GPU HOT 87C" -c green  # limit messages, over the live bars
+macropad-sysmon trace               # what the LEDs were sent over the last ~13 s
+macropad-sysmon trace 1             # animation 1 and the fade into the bars after it (trace 1 x3: three times)
+macropad-sysmon trace saved         # the traces saved in the pad's flash (hold Esc); saved N / saved last: write one
+macropad-sysmon trace save          # save one into the pad's flash from here, as the key does
 ```
+
+From a source checkout, `python host\macropad_sysmon.py` takes the same
+commands, and `host\bootanim_preview.py` still takes its old ones
+(`bootanim_preview.py 7-12 x2`, `bootanim_preview.py trace 1`, ...): the
+command line calls its functions.
 
 `text` shows any text (up to 23 characters: A-Z, 0-9, space, `-`, `!`, `.`)
 as a `flash` (letters one at a time, the default), `ticker` or `pop`, in
@@ -124,7 +131,8 @@ letter has a single form.
 last ~13 seconds (768 frames, one every ~16 ms) of what was sent to the LED
 chip: each frame's global current, every key's PWM, what was showing, and any
 change of the current (and in which order it went out). It writes three files
-to `host\traces\`: a CSV with every value, a summary (what showed when, every
+to `%LOCALAPPDATA%\FW16Sysmon\traces\` (`host\traces\` from a source checkout;
+`--out DIR` for anywhere else): a CSV with every value, a summary (what showed when, every
 current change, the biggest frame-to-frame jumps on a key, stretches where a
 very low PWM runs at a high current), and a timeline PNG with a column per
 frame: the display mode, the current, and a band per key (pad rows named on
@@ -297,9 +305,9 @@ is an ordinary keypad 5.
 The words, the timings (`MSG_ONSET_S`, `MSG_MIN_GAP_S`, `MSG_REARM_S`), the
 speed and whether the value is shown are all in the `[messages]` section of
 `sysmon.ini`; `MSG_ENABLE = 0` keeps only the replay key. A message needs the
-firmware from this version (`--selftest` says whether the module has it);
-older firmware just breathes. `bootanim_preview.py msg TEXT` scrolls any text
-the same way, over the live bars, for trying wording out.
+firmware from this version (`macropad-sysmon selftest` says whether the module
+has it); older firmware just breathes. `macropad-sysmon msg TEXT` scrolls any
+text the same way, over the live bars, for trying wording out.
 
 Detection sources (per component, degrades gracefully if absent):
 
@@ -336,13 +344,17 @@ The pad shows a limit while it binds; the **limit log** keeps the evidence.
 The service records every limit that binds, when, for how long, and what the
 machine was doing then, into `limitlog.sqlite` beside `sysmon.ini`. It records
 from the same readings and the same SMU handle as the pad, and keeps running
-while the pad is unplugged. Read it with the Start menu's **Limit report**, or:
+while the pad is unplugged. Read it with the Start menu's **Limit report**, or
+(no administrator rights needed):
 
 ```powershell
-fw16-sysmon.exe --limit-report                         # everything so far
-fw16-sysmon.exe --limit-report --report-days 7 --export-csv C:\temp\limits
+macropad-sysmon report                                 # everything so far
+macropad-sysmon report --days 7 --csv C:\temp\limits   # or --since 2026-11-01; --db a copy
 python host\limitreport.py C:\copy\limitlog.sqlite --days 7   # stdlib only, any Python
 ```
+
+(`fw16-sysmon.exe --limit-report [--report-days N] [--export-csv DIR]`, what
+the Start-menu item runs, still works.)
 
 The report has these sections:
 - How long the machine was observed, by power source and Windows power mode.
@@ -422,6 +434,9 @@ The installer:
   the Start menu later);
 - writes a fully commented `sysmon.ini` you can retune without rebuilding
   anything;
+- puts the [`macropad-sysmon`](#the-macropad-sysmon-command) command on the
+  system PATH (open a new terminal to use it), and takes it off again on
+  uninstall;
 - removes the old `FW16 Macropad Sysmon` scheduled task if you were running the
   mod that way. This matters: the macropad has a single raw-HID endpoint, and
   two processes writing it fight over it.
@@ -433,26 +448,74 @@ The installer is **not code-signed**, so SmartScreen shows
 
 | Where | What |
 | ----- | ---- |
-| `C:\Program Files\FW16 Macropad Sysmon\` | the program and its bundled DLLs |
+| `C:\Program Files\FW16 Macropad Sysmon\` | the program (`fw16-sysmon.exe`, `macropad-sysmon.exe`) and its bundled DLLs; on the system PATH |
 | `C:\ProgramData\FW16Sysmon\sysmon.ini` | every tunable (see [Tuning](#tuning-no-reflash)) |
 | `C:\ProgramData\FW16Sysmon\sysmon.log` | rotating service log |
 | `C:\ProgramData\FW16Sysmon\limitlog.sqlite` | the [limit log](#limit-log) |
+| `%LOCALAPPDATA%\FW16Sysmon\traces\` | LED traces (`macropad-sysmon trace`) |
 | Start menu | self-test, live console view, edit settings, view log, limit report, flash firmware, restart service |
 
 Managing the service:
 
 ```powershell
-sc query FW16Sysmon
-sc stop FW16Sysmon
-sc start FW16Sysmon          # also: the "Restart the service" Start-menu item
+macropad-sysmon service              # installed? running? which binary?
+macropad-sysmon service stop
+macropad-sysmon service start
+macropad-sysmon service restart      # applies an edited sysmon.ini; also a Start-menu item
 ```
 
 If a row is dark and you want to know why, run the **self-test** — it probes
 every sensor and dependency and prints a remedy for anything missing:
 
 ```powershell
-fw16-sysmon.exe --selftest
+macropad-sysmon selftest
 ```
+
+## The macropad-sysmon command
+
+Everything the host does is one command, `macropad-sysmon`, on the system PATH
+once installed (from a source checkout: `python host\macropad_sysmon.py`).
+`macropad-sysmon help` lists the commands, `macropad-sysmon help <command>`
+explains one:
+
+| Command | What it does |
+| ------- | ------------ |
+| `status` | the service's state, the host's version, and what the pad shows (its firmware, display mode, boot counter and pick) |
+| `selftest [--json]` * | probe every sensor and dependency, with a remedy for anything missing |
+| `report [--days N] [--since DATE] [--csv DIR] [--db PATH]` | the [limit log](#limit-log) report |
+| `log [-n N] [-f]` | the end of `sysmon.log`; `-f` follows it |
+| `run [--verbose] [options]` * | run the host in this terminal (`--verbose`: the live view). It pauses the service meanwhile and starts it again afterwards, on Ctrl+C or when the window closes (`--keep-service` leaves it running); `run --help` lists the host's options |
+| `service [status \| install \| uninstall \| start \| stop \| restart]` * | the boot-start service (`status` needs no admin; exits 0 when running) |
+| `config [path \| edit \| write-default]` | which `sysmon.ini` is read; open it in Notepad (elevated when it has to be); write the commented default (*, never overwrites) |
+| `flash [UF2]` * | flash the bundled firmware (or your own `.uf2`), pausing the service around it |
+| `bootloader` | restart the pad into its UF2 bootloader only |
+| `anim`, `reboot`, `text`, `msg`, `goodbye`, `trace` | the pad's preview and testing tools: see [Boot rainbow](#boot-rainbow) |
+| `version` | the version |
+
+\* needs administrator rights. Typed in a normal terminal, the command asks for
+them (UAC) and then runs elevated **in that same terminal**: its output, its
+questions, Ctrl+C, the exit code and redirection (`macropad-sysmon selftest
+--json > selftest.json`) all work as for any other command. In an elevated
+terminal there is no prompt. `selftest` and `run` take `--no-elevate` to run as
+you instead, in which case the ring0 sensors (ryzenadj, LibreHardwareMonitor)
+read nothing. Everything else needs no rights at all.
+
+How the same-terminal part works: `macropad-sysmon.exe` runs as you
+(*asInvoker*); for a command that needs rights it starts an elevated copy of
+itself, hidden, which attaches to your terminal's console and takes over its
+redirected handles, and it passes that copy's exit code on (`host\elevate.py`).
+If the copy can't attach — say a standard user typed an administrator's
+password into UAC, so the console belongs to another account — it opens a
+window of its own and waits for Enter at the end. As with Windows' own `sudo` in
+its *inline* mode, other programs running as you on that console could type
+into the elevated command while it runs.
+
+`fw16-sysmon.exe` is still there and unchanged: it is the service's binary, and
+the Start-menu items and Setup run it with its old flags (`--selftest`,
+`--flash`, `--restart-service`, ... see
+[Running the host from source](#running-the-host-from-source-development)). It is
+manifested *requireAdministrator*, so typed in a terminal it opens a window of
+its own; `macropad-sysmon` is the one to type.
 
 ## Known limitations
 
@@ -464,7 +527,8 @@ cost you a single indicator:
   WinRing0 ring0 driver, which Windows blocks when Core Isolation → Memory
   Integrity is on. You lose the CPU-row power-limit breathe and the in-process
   temperature; temperature still comes from the EC via `framework_tool`.
-  `--selftest` says plainly when this is what is happening.
+  The self-test (`macropad-sysmon selftest`) says plainly when this is what
+  is happening.
 - **Intel Framework 16s.** No AMD SMU, so no `ryzenadj` path; CPU power and
   temperature come from LibreHardwareMonitor instead. Everything else is
   unchanged.
@@ -496,15 +560,15 @@ drive, copies the image and waits for the module to come back (pausing the
 service around it, since both want the same raw-HID endpoint):
 
 ```powershell
-fw16-sysmon.exe --flash                       # the bundled image
-fw16-sysmon.exe --flash path\to\custom.uf2    # or your own build
+macropad-sysmon flash                         # the bundled image
+macropad-sysmon flash path\to\custom.uf2      # or your own build
 ```
 
 The bootloader jump is the same mechanism Framework's official updater uses:
 VIA command `0x0B` padded with `0xFE`. If the module is not attached, or you
 would rather do it by hand, hold the **top-left + bottom-left keys while
 inserting the module** and copy the `.uf2` onto the drive that appears.
-`--bootloader` still exists if you only want the jump.
+`macropad-sysmon bootloader` still exists if you only want the jump.
 
 ## Building the installer
 
@@ -525,6 +589,12 @@ The bundle is deliberately **onedir**, not onefile: this runs as a boot-start
 service, so a self-extracting bundle would pay a ~30 MB unpack on every boot,
 and — more importantly — WinRing0 loads its kernel driver from a path relative
 to the running executable, which only a stable directory provides.
+
+It holds two executables over one shared `_internal\`: `fw16-sysmon.exe` (the
+engine; manifested *requireAdministrator*; the service, the Start menu and
+Setup run it) and `macropad-sysmon.exe` (the command line; *asInvoker*).
+`build.ps1` checks both manifests, and smoke-tests `macropad-sysmon.exe`
+without elevation.
 
 ## Running the host from source (development)
 
@@ -561,6 +631,12 @@ Or run the script directly, if you would rather manage the service yourself:
 python host\fw16_sysmon.py --verbose
 ```
 
+The [command line](#the-macropad-sysmon-command) runs from source too:
+`python host\macropad_sysmon.py <command>` (`run` pauses the service the way
+`dev.ps1` does). With an interpreter that isn't manifested
+*requireAdministrator* (`.venv`'s is), its admin commands ask for UAC and run
+elevated in the same terminal, as the installed one does.
+
 (`pynvml` enables the NVIDIA dGPU power-limit breathe; `libryzenadj` enables the
 authoritative AMD APU power-limit breathe and an in-process temperature source;
 `pythonnet` + the LHM DLLs enable the LibreHardwareMonitor APU package-power +
@@ -575,7 +651,8 @@ with an installed copy. The layout rules live in
 The service can be exercised before packaging too: `--install-service` registers
 the interpreter plus the script, so `sc start FW16Sysmon` runs the working tree.
 
-Useful flags:
+Useful flags (the host's own: `fw16_sysmon.py`, `fw16-sysmon.exe` and
+`macropad-sysmon run` all take them):
 
 - `--max-led 150` — LED brightness at 100% screen brightness (0–255)
 - `--min-led 8` — LED brightness at 0% screen brightness
@@ -596,17 +673,22 @@ Useful flags:
   exit; add `--force` to refresh files that are already there
 - `--no-lhm-lib` — disable the in-process LibreHardwareMonitorLib APU source
 
-Deployment flags (also used by the installer):
+Deployment flags of `fw16_sysmon.py` / `fw16-sysmon.exe` (what the installer,
+the Start menu and `dev.ps1` use; `macropad-sysmon` has a command for each):
 
 - `--selftest` — probe every sensor and dependency, print a remedy for anything
   missing; `--json` emits the same as machine-readable output
+  (`macropad-sysmon selftest`)
 - `--flash [UF2]` — bootloader jump, wait for `RPI-RP2`, copy, wait for the
-  module to return (defaults to the bundled image)
+  module to return (defaults to the bundled image) (`macropad-sysmon flash`)
 - `--install-service` / `--uninstall-service` / `--start-service` /
-  `--stop-service` — manage the LocalSystem boot-start service
+  `--stop-service` / `--restart-service` — manage the LocalSystem boot-start
+  service (`macropad-sysmon service ...`)
 - `--config PATH` — use a specific tunables INI
 - `--write-default-config` — write the fully commented default INI (never
-  overwrites an existing one)
+  overwrites an existing one) (`macropad-sysmon config write-default`)
+- `--limit-report` (`--report-days`, `--export-csv`, `--limitlog-db`) — the
+  limit log report (`macropad-sysmon report`)
 
 The **AMD APU limit breathe** comes from `ryzenadj`/`libryzenadj` (the SMU
 table; authoritative) with the LibreHardwareMonitor package-power heuristic as
@@ -664,9 +746,9 @@ are rebuilt). Nothing is sent on the way out: the firmware's own no-data timeout
 restores the stock RGB effect a few seconds later, which is also what happens on
 a crash or a yanked module, so there is only one fallback path to reason about.
 
-If you would rather not use a service, `fw16-sysmon.exe` still runs perfectly
-well in the foreground, and a Task Scheduler *At log on* job pointed at it works
-exactly as it always did.
+If you would rather not use a service, the host still runs perfectly well in the
+foreground (`macropad-sysmon run`), and a Task Scheduler *At log on* job pointed
+at `fw16-sysmon.exe` works exactly as it always did.
 
 ## Tuning (no reflash)
 
@@ -679,8 +761,9 @@ C:\ProgramData\FW16Sysmon\sysmon.ini
 ```
 
 which is generated fully commented, with the units and the reasoning for each
-value. Edit it and restart the service (*Restart the service* in the Start menu,
-or `sc stop FW16Sysmon` / `sc start FW16Sysmon`) — no rebuild, no reflash. A
+value. Edit it (`macropad-sysmon config edit`, or *Edit settings* in the Start
+menu) and restart the service (`macropad-sysmon service restart`, or *Restart
+the service* in the Start menu) — no rebuild, no reflash. A
 malformed value is reported in `sysmon.log` and ignored rather than being fatal,
 so a typo can never stop a boot-start service from coming up.
 
