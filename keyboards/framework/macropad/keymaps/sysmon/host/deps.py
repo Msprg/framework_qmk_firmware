@@ -255,12 +255,13 @@ def probe_firmware():
                 "firmware", "sysmon firmware", MISSING,
                 "no reply on channel 0x42",
                 "The macropad is not running sysmon firmware. Flash the bundled "
-                "image (--flash), or tick the flashing option in the installer.")
+                "image (macropad-sysmon flash), or tick the flashing option in "
+                "the installer.")
         if reply[0] != eng.VIA_CMD_CUSTOM_SET_VALUE:  # id_unhandled
             return Result(
                 "firmware", "sysmon firmware", DEGRADED,
                 "device answered VIA but not on the sysmon channel",
-                "Flash the bundled firmware (--flash).")
+                "Flash the bundled firmware (macropad-sysmon flash).")
         return _firmware_result(eng, reply)
     except Exception as err:
         return Result("firmware", "sysmon firmware", MISSING, str(err),
@@ -318,7 +319,8 @@ def _firmware_result(eng, status):
         return Result(
             "firmware", "sysmon firmware", DEGRADED,
             "device runs older sysmon firmware, from before this version",
-            "Flash the bundled firmware (--flash) to match this host.")
+            "Flash the bundled firmware (macropad-sysmon flash) to match this "
+            "host.")
     # Firmware with the capability byte is this version's, which has every
     # feature (SYSMON_CAPS), so the bits need no reading here.
     if not status[eng.LIGHTING_OFFSET]:

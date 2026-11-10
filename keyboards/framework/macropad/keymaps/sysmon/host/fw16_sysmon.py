@@ -3457,9 +3457,9 @@ def run(args, stop_event=None, resume_check=None):
                 print(f"         Both will fight over the single raw-HID "
                       f"endpoint and the display will look erratic.",
                       file=sys.stderr)
-                print(f"         Stop it first:  sc stop {service.SERVICE_NAME}"
-                      f"   (or use host\\dev.ps1, which does this for you)",
-                      file=sys.stderr)
+                print(f"         Stop it first:  macropad-sysmon service stop"
+                      f"   (`macropad-sysmon run` and host\\dev.ps1 pause it "
+                      f"for you)", file=sys.stderr)
         except Exception:
             pass
 
