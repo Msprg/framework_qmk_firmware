@@ -82,7 +82,7 @@ import psutil
 import paths
 from applog import log, pause_if_own_console
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 try:
     import wmi as wmi_module
