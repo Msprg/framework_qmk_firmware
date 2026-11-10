@@ -113,6 +113,19 @@ def start_service_logging():
     _service_mode = True
 
 
+_paused = False
+_console_shown = False
+
+
+def console_shown():
+    """The console this process uses can be seen, whatever its STARTUPINFO
+    says: elevate.adopt() was started hidden, then attached to the visible
+    terminal it was typed in (or opened a window of its own). Questions and
+    the closing pause go there again."""
+    global _console_shown
+    _console_shown = True
+
+
 def pause_if_own_console():
     """Wait for Enter when this process owns the console it is printing to.
 
@@ -139,8 +152,9 @@ def pause_if_own_console():
     though the user is looking right at the output -- testing visibility would
     silently bring back the vanishing-window bug on most Win11 machines.
     """
+    global _paused
     try:
-        if not can_prompt():
+        if _paused or not can_prompt():
             return
         import ctypes
 
@@ -149,6 +163,7 @@ def pause_if_own_console():
             return
     except Exception:
         return
+    _paused = True  # once is enough (macropad-sysmon may ask again at its end)
     try:
         print()
         # (No timeout: a report left to read later must still be there. A
@@ -164,6 +179,8 @@ def launched_hidden():
     (SW_HIDE, as Setup's runhidden steps do): a console exists, but nobody
     can see it or type into it. Read from the creator's STARTUPINFO, for the
     ConPTY reason given in pause_if_own_console."""
+    if _console_shown:
+        return False
     import ctypes
     from ctypes import wintypes
 

@@ -2,4 +2,5 @@
 # build/ and *.uf2; these are the rest.
 .buildvenv/
 version_info.txt
+version_info_cli.txt
 LICENSE.txt

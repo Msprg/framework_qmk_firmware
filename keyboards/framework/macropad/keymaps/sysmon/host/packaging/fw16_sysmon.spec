@@ -19,6 +19,16 @@ The vendored native DLLs are intentionally **not** listed in `datas`: with
 onedir, PyInstaller 6 puts data files under `_internal\\`, and WinRing0x64.sys
 must sit next to the exe itself. The Inno Setup script places them in `{app}`
 instead. Keeping one owner for that placement avoids two half-correct copies.
+
+Two executables share the one folder (and its `_internal\\`):
+
+  * fw16-sysmon.exe (fw16_sysmon.py), requireAdministrator: the engine. The
+    service runs it, and so do the Start-menu shortcuts and Setup's steps;
+    it is what every install so far registered, so it stays as it was.
+  * macropad-sysmon.exe (macropad_sysmon.py), asInvoker: the command line
+    the installer puts on PATH. Typed in a terminal, a requireAdministrator
+    exe opens a window of its own and its output is lost; this one runs as
+    the user and elevates just the commands that need it (elevate.py).
 """
 
 import os
@@ -67,6 +77,10 @@ hiddenimports = [
     "limitlog",
     "limitreport",
     "sqlite3",
+    # macropad-sysmon's: the engine it runs commands with, the pad tools
+    "fw16_sysmon",
+    "bootanim_preview",
+    "elevate",
 ] + pythonnet_hidden + clr_hidden
 
 excludes = [
@@ -81,19 +95,24 @@ excludes = [
     "unittest",
 ]
 
-a = Analysis(
-    [os.path.join(HOST_DIR, "fw16_sysmon.py")],
-    pathex=[HOST_DIR],
-    binaries=pythonnet_binaries + clr_binaries,
-    datas=pythonnet_datas + clr_datas,
-    hiddenimports=hiddenimports,
-    hookspath=[],
-    hooksconfig={},
-    runtime_hooks=[],
-    excludes=excludes,
-    noarchive=False,
-    optimize=0,
-)
+def analysis(script):
+    return Analysis(
+        [os.path.join(HOST_DIR, script)],
+        pathex=[HOST_DIR],
+        binaries=pythonnet_binaries + clr_binaries,
+        datas=pythonnet_datas + clr_datas,
+        hiddenimports=hiddenimports,
+        hookspath=[],
+        hooksconfig={},
+        runtime_hooks=[],
+        excludes=excludes,
+        noarchive=False,
+        optimize=0,
+    )
+
+
+a = analysis("fw16_sysmon.py")
+cli = analysis("macropad_sysmon.py")
 
 pyz = PYZ(a.pure)
 
@@ -120,10 +139,36 @@ exe = EXE(
     version=os.path.join(SPECPATH, "version_info.txt"),
 )
 
+cli_exe = EXE(
+    PYZ(cli.pure),
+    cli.scripts,
+    [],
+    exclude_binaries=True,
+    name="macropad-sysmon",
+    debug=False,
+    bootloader_ignore_signals=False,
+    strip=False,
+    upx=False,
+    console=True,
+    disable_windowed_traceback=False,
+    argv_emulation=False,
+    target_arch=None,
+    codesign_identity=None,
+    entitlements_file=None,
+    # asInvoker: runs as whoever typed it, in their terminal. Commands that
+    # need admin rights elevate a copy of it (elevate.py); build.ps1 checks
+    # that this manifest really came out asInvoker.
+    uac_admin=False,
+    version=os.path.join(SPECPATH, "version_info_cli.txt"),
+)
+
 coll = COLLECT(
     exe,
     a.binaries,
     a.datas,
+    cli_exe,
+    cli.binaries,
+    cli.datas,
     strip=False,
     upx=False,
     upx_exclude=[],

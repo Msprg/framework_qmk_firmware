@@ -36,6 +36,13 @@ import sys
 
 APP_NAME = "FW16Sysmon"
 
+# The bundle holds two executables built from the same modules:
+#   fw16-sysmon.exe      the engine: the service's binary, the Start-menu
+#                        shortcuts and Setup's steps. requireAdministrator.
+#   macropad-sysmon.exe  the command line on PATH. asInvoker: commands that
+#                        need admin rights elevate a copy of it (elevate.py).
+ENGINE_EXE = "fw16-sysmon.exe"
+
 
 def is_frozen():
     """True when running from a PyInstaller bundle rather than source."""
@@ -47,6 +54,16 @@ def app_dir():
     if is_frozen():
         return os.path.dirname(os.path.abspath(sys.executable))
     return os.path.dirname(os.path.abspath(__file__))
+
+
+def engine_exe():
+    """The installed engine executable, fw16-sysmon.exe (frozen only).
+
+    By name, not sys.executable: the command line (macropad-sysmon.exe) runs
+    the same code, and a service it registers must still be the engine, whose
+    manifest and name every earlier install, shortcut and Setup step expect.
+    """
+    return os.path.join(app_dir(), ENGINE_EXE)
 
 
 def process_image_dir():
@@ -113,6 +130,21 @@ def service_state_path():
     and --selftest reads it back rather than assuming the two match.
     """
     return os.path.join(data_dir(), "service-state.json")
+
+
+def traces_dir():
+    """Where `macropad-sysmon trace` writes its CSV, summary and PNG.
+
+    Dev: host/traces/, as bootanim_preview.py always has. Frozen: the user's
+    own %LOCALAPPDATA%\\FW16Sysmon\\traces -- the program directory needs
+    admin rights to write and a trace needs none, and ProgramData is the
+    service's.
+    """
+    if not is_frozen():
+        return os.path.join(app_dir(), "traces")
+    base = (os.environ.get("LOCALAPPDATA")
+            or os.path.join(os.path.expanduser("~"), "AppData", "Local"))
+    return os.path.join(base, APP_NAME, "traces")
 
 
 def vendor_dir():

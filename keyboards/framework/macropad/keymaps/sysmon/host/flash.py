@@ -148,8 +148,8 @@ def _confirm_drive(drive):
           "macropad is not running.")
     if not can_prompt():
         print(f"Not writing to {drive} without confirmation: every RP2040 board "
-              "shows this same drive. Run --flash from a console to confirm, or "
-              "copy the .uf2 onto the macropad's drive by hand.",
+              "shows this same drive. Run `macropad-sysmon flash` in a terminal "
+              "to confirm, or copy the .uf2 onto the macropad's drive by hand.",
               file=sys.stderr)
         return False
     print("Every RP2040 board (a Raspberry Pi Pico in BOOTSEL, say) shows this "
@@ -171,7 +171,8 @@ def _manual_instructions():
     print("To enter the bootloader by hand:")
     print("  unplug the macropad module, then hold the top-left and")
     print("  bottom-left keys while inserting it. An RPI-RP2 drive appears.")
-    print("Then re-run with --flash, or copy the .uf2 onto that drive.")
+    print("Then run `macropad-sysmon flash` again, or copy the .uf2 onto that "
+          "drive.")
 
 
 def flash(uf2=None, restart_service=True):
@@ -180,8 +181,8 @@ def flash(uf2=None, restart_service=True):
         uf2 = paths.bundled_uf2()
         if uf2 is None:
             print("No firmware image bundled and none given.", file=sys.stderr)
-            print("Pass one: --flash path\\to\\framework_macropad_sysmon.uf2",
-                  file=sys.stderr)
+            print("Pass one: macropad-sysmon flash "
+                  "path\\to\\framework_macropad_sysmon.uf2", file=sys.stderr)
             return 1
     if not os.path.isfile(uf2):
         print(f"Firmware image not found: {uf2}", file=sys.stderr)
@@ -288,7 +289,7 @@ def _flash_inner(uf2):
             print(f"A new {RPI_LABEL} drive appeared, but USB HID enumeration "
                   "kept failing, so whether the macropad left for its "
                   "bootloader can't be told and the drive isn't trusted. "
-                  "Once USB HID works again, run --flash again (it asks "
+                  "Once USB HID works again, flash again (it asks "
                   "before writing to a lone drive), or copy the .uf2 onto "
                   "the macropad's drive by hand.",
                   file=sys.stderr)
@@ -298,8 +299,8 @@ def _flash_inner(uf2):
             # re-run would find several drives and refuse too.
             print(f"More than one new {RPI_LABEL} drive appeared "
                   f"({', '.join(new)}), so which is the macropad's can't be "
-                  "told. Detach the other RP2040 boards, then run --flash "
-                  "again (it asks before writing to the drive that is left), "
+                  "told. Detach the other RP2040 boards, then flash again "
+                  "(it asks before writing to the drive that is left), "
                   "or copy the .uf2 onto the macropad's drive by hand.",
                   file=sys.stderr)
             return 1

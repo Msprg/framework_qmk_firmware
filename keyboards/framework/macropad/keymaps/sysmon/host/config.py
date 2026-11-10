@@ -311,7 +311,7 @@ SCHEMA = [
             comment="1: keep the limit log, limitlog.sqlite beside this file: every\n"
                     "limit that binds (raw, on battery too), when, for how long,\n"
                     "and what the machine was doing. Read it with the Start menu's\n"
-                    "'Limit report', or fw16-sysmon.exe --limit-report."),
+                    "'Limit report', or macropad-sysmon report."),
     Setting("LIMITLOG_ACTIVE_S", "limitlog", FLOAT, lo=0.4, hi=600,
             comment="Seconds between samples while a limit binds or the CPU or\n"
                     "dGPU is busy (and LIMITLOG_LINGER_S after)."),
@@ -601,8 +601,8 @@ def render_default(module=None):
         "; sysmon tunables -- Framework 16 RGB Macropad system monitor",
         ";",
         "; Every value below is a live tuning knob: edit, then restart the",
-        "; service (`sc stop FW16Sysmon` / `sc start FW16Sysmon`, or the Start",
-        "; menu shortcut) to apply. No rebuild and no reflash -- the firmware is",
+        "; service (`macropad-sysmon service restart`, or the Start menu",
+        "; shortcut) to apply. No rebuild and no reflash -- the firmware is",
         "; a generic render engine and holds none of this policy.",
         ";",
         "; Delete any line to fall back to its built-in default. A malformed",

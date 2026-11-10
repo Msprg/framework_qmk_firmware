@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """Tally the limit log: what held the CPU and dGPU back, how long, and when.
 
+    macropad-sysmon report [--days N] [--since DATE] [--csv DIR] [--db PATH]
     fw16-sysmon.exe --limit-report [--report-days N] [--export-csv DIR]
     python limitreport.py [DB] [--days N] [--csv DIR]
 
