@@ -18,6 +18,11 @@
 ;   the old task is how every existing user of this mod is currently running it.
 ; * The vendored DLLs go in {app}, next to the exe, NOT under _internal.
 ;   WinRing0 resolves its kernel driver relative to the process image.
+; * {app} goes on the system PATH, for macropad-sysmon.exe (the command line;
+;   asInvoker). That also puts fw16-sysmon.exe and the vendored DLLs on it:
+;   only a program that loads one of those DLLs by name and finds no copy of
+;   its own would pick ours, and Program Files is admin-only, so it is no
+;   hijacking risk. The entry is added and removed in [Code] (path.iss).
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -62,6 +67,9 @@ UninstallDisplayName={#AppName}
 DisableProgramGroupPage=yes
 ShowLanguageDialog=no
 SetupLogging=yes
+; {app} is added to the system PATH (macropad-sysmon): tell running programs
+; -- Explorer, and the terminals it starts -- to reload the environment.
+ChangesEnvironment=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -147,6 +155,11 @@ Filename: "{app}\{#ExeName}"; Parameters: "--stop-service";      Flags: runhidde
 Filename: "{app}\{#ExeName}"; Parameters: "--uninstall-service"; Flags: runhidden waituntilterminated; RunOnceId: "DelSysmonService"
 
 [Code]
+#include "path.iss"
+
+const
+  EnvironmentKey = 'SYSTEM\CurrentControlSet\Control\Session Manager\Environment';
+
 var
   CheckPage: TOutputMsgMemoWizardPage;
   LegacyTaskFound: Boolean;
@@ -367,6 +380,12 @@ begin
              '[info]  A previous version of the service is installed; it will be' + #13#10 +
              '        stopped and re-registered.' + #13#10;
 
+  S := S + #13#10 +
+           '[info]  The macropad-sysmon command goes on the system PATH: in a' + #13#10 +
+           '        terminal opened after installing, macropad-sysmon help lists' + #13#10 +
+           '        what it does (self-test, service, flash, limit report, the' + #13#10 +
+           '        pad''s preview tools).' + #13#10;
+
   Result := S;
 end;
 
@@ -433,6 +452,11 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var
   Tail: String;
 begin
+  // macropad-sysmon on the PATH. Once: a reinstall or an upgrade finds the
+  // entry there already (it compares without case or a trailing backslash).
+  if CurStep = ssPostInstall then
+    AddDirToPath(HKEY_LOCAL_MACHINE, EnvironmentKey, 'Path', ExpandConstant('{app}'));
+
   // Check the --install-service step: by its own success marker, since an
   // upgrade whose reconfigure failed still leaves the old, valid service in
   // the registry, and by the registry too. Without a current service the pad
@@ -480,6 +504,13 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   DataDir: String;
 begin
+  // Every entry that is {app}, however it was written; the rest of the PATH
+  // stays as it is.
+  if CurUninstallStep = usUninstall then
+    if RemoveDirFromPath(HKEY_LOCAL_MACHINE, EnvironmentKey, 'Path',
+                         ExpandConstant('{app}')) then
+      BroadcastEnvironmentChange;
+
   if CurUninstallStep = usPostUninstall then
   begin
     DataDir := ExpandConstant('{commonappdata}\FW16Sysmon');

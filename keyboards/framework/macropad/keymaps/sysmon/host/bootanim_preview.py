@@ -44,6 +44,9 @@ space, - ! and .
 
 Safe to run while the FW16Sysmon service is running: it only writes, and the
 service just drains the extra VIA echo.
+
+Installed, the same commands are `macropad-sysmon anim|reboot|text|msg|trace
+...` (macropad_sysmon.py), which calls the functions here.
 """
 import argparse
 import math
@@ -596,9 +599,9 @@ def trace_main(dev, argv, speed=None):
     trace_write(frames, label)
 
 
-def text_main(dev, argv):
+def text_main(dev, argv, prog="bootanim_preview.py text"):
     ap = argparse.ArgumentParser(
-        prog="bootanim_preview.py text",
+        prog=prog,
         description="Show text on the macropad. Several texts play one after "
                     "another, each when the previous one has finished. Uppercase "
                     "W/M are the tall forms, lowercase w/m the short ones.")
@@ -634,9 +637,9 @@ def text_main(dev, argv):
 MSG_COLORS = {"red": (0, 255), "green": (85, 255), "amber": (28, 255), "white": (0, 0)}
 
 
-def msg_main(dev, argv):
+def msg_main(dev, argv, prog="bootanim_preview.py msg"):
     ap = argparse.ArgumentParser(
-        prog="bootanim_preview.py msg",
+        prog=prog,
         description="Scroll a limit message over the live bars, exactly as the "
                     "host sends one: the bars dim out, the text scrolls through, "
                     "the bars fade back in. Only plays while the bars show (the "

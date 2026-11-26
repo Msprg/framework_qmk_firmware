@@ -21,7 +21,8 @@ Where: limitlog.sqlite in the data directory (%ProgramData%\\FW16Sysmon when
 installed, beside the script from source). One SQLite file with a rollback
 journal, not WAL: the directory gives Users read-only access, and a WAL
 database can't be read without write access to its -shm file. Read it with
-`fw16-sysmon.exe --limit-report`, or limitreport.py on a copy.
+`macropad-sysmon report` (or `fw16-sysmon.exe --limit-report`), or
+limitreport.py on a copy.
 
 Tables
   meta      key/value: schema version, machine (CPU, BIOS), thresholds in force

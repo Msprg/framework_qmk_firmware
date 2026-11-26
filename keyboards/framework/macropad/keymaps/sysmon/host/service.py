@@ -103,6 +103,33 @@ def is_running():
     return query_state() == "running"
 
 
+_START_TYPES = {0: "boot", 1: "system", 2: "automatic", 3: "manual",
+                4: "disabled"}
+
+
+def query_config():
+    """The registration as the SCM holds it -- {"start", "binary",
+    "account"} -- or None (not installed, or the SCM couldn't be asked).
+    Needs no administrator rights."""
+    try:
+        import win32service
+        scm = win32service.OpenSCManager(None, None,
+                                         win32service.SC_MANAGER_CONNECT)
+        try:
+            handle = win32service.OpenService(
+                scm, SERVICE_NAME, win32service.SERVICE_QUERY_CONFIG)
+            try:
+                cfg = win32service.QueryServiceConfig(handle)
+            finally:
+                win32service.CloseServiceHandle(handle)
+        finally:
+            win32service.CloseServiceHandle(scm)
+    except Exception:
+        return None
+    return {"start": _START_TYPES.get(cfg[1], str(cfg[1])),
+            "binary": cfg[3], "account": cfg[7]}
+
+
 # ---------------------------------------------------------------------------
 # The service itself
 # ---------------------------------------------------------------------------
@@ -229,11 +256,14 @@ def run_dispatcher():
 def _bin_path():
     """The command the SCM should run.
 
-    Frozen: the bundle exe plus --service. Source checkout: the interpreter,
-    the script and --service, so the service can be exercised before packaging.
+    Frozen: the engine exe plus --service -- fw16-sysmon.exe by name, also
+    when macropad-sysmon.exe is the one registering it (same bundle, same
+    code; the engine is what every install so far has registered). Source
+    checkout: the interpreter, the script and --service, so the service can
+    be exercised before packaging.
     """
     if paths.is_frozen():
-        return f'"{sys.executable}" --service'
+        return f'"{paths.engine_exe()}" --service'
     script = os.path.join(paths.app_dir(), "fw16_sysmon.py")
     return f'"{sys.executable}" "{script}" --service'
 
