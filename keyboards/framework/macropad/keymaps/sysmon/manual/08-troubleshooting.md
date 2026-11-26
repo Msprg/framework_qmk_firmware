@@ -74,9 +74,10 @@ The bars flicker, rows jump, or the rainbow and the bars alternate. Two
 programs are writing to the pad. The macropad has one data connection, and
 the service must be the only program driving it.
 
-- A **Live view** console, or `fw16-sysmon.exe --verbose`, running while the
-  service runs. The console prints a warning. Close it, then restart the
-  service.
+- A **Live view** console from the Start menu, or `fw16-sysmon.exe --verbose`,
+  running while the service runs. The console prints a warning. Close it,
+  then restart the service. (`macropad-sysmon run --verbose` pauses the
+  service by itself, unless you asked it not to with `--keep-service`.)
 - The old **"FW16 Macropad Sysmon" scheduled task** from before the installer
   existed. The installer removes it. Check Task Scheduler if you set it up
   again by hand.
@@ -241,7 +242,7 @@ open, or restart Windows, then run Setup again.
 
 | Line | `[warn]` / `[FAIL]` means | What to do |
 |------|---------------------------|------------|
-| **Elevated** | The test runs without admin rights, so some probes can't work | Run it from the Start menu (it asks for admin), or from an elevated terminal. The service itself always has the rights. |
+| **Elevated** | The test runs without admin rights, so some probes can't work | Run it from the Start menu, or as `macropad-sysmon selftest` (both ask for admin; `--no-elevate` is what turns that off). The service itself always has the rights. |
 | **Macropad attached** | No macropad; the numpad module instead; or a pad without the data connection (non-VIA firmware) | Insert the RGB Macropad. Flash the sysmon firmware. |
 | **sysmon firmware** | No answer: not sysmon firmware. *Older sysmon firmware*: from before this host version. *Lighting switched off*: the lights-off key. | **Flash firmware onto the macropad**, or switch the lights on (NumLock off, top-left key) |
 | **AMD APU power limits** | ryzenadj found but can't start (usually the driver is blocked), or its files are missing | See *Ring0 driver*. Missing files: reinstall. Shows `--` on Intel. |
@@ -263,10 +264,11 @@ open, or restart Windows, then run Setup again.
 
 Useful things to include:
 
-- the **self-test** output (or `fw16-sysmon.exe --selftest --json`);
-- the end of **`sysmon.log`**, from the service start to the problem;
-- a few seconds of **live view** output while the problem shows (stop the
-  service first);
+- the **self-test** output (or `macropad-sysmon selftest --json > selftest.json`);
+- the end of **`sysmon.log`**, from the service start to the problem
+  (`macropad-sysmon log -n 300` prints the last 300 lines);
+- a few seconds of **live view** output while the problem shows
+  (`macropad-sysmon run --verbose`, which pauses the service meanwhile);
 - what the pad showed, ideally a short phone video, because LEDs are hard to
   describe;
 - for a glitch on the pad itself, a **saved trace**. Within about 13 seconds

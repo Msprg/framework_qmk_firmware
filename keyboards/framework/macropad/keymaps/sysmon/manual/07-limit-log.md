@@ -70,15 +70,20 @@ elsewhere. Only the service writes to it.
 
 ## The report
 
-**Start menu → Limit report**, or from an elevated terminal:
+**Start menu → Limit report**, or in a terminal (no administrator rights
+needed, and the service keeps writing meanwhile):
 
 ```powershell
-$exe = "C:\Program Files\FW16 Macropad Sysmon\fw16-sysmon.exe"
-& $exe --limit-report                                   # everything so far
-& $exe --limit-report --report-days 7                   # the last week
-& $exe --limit-report --export-csv C:\temp\limits       # also every table as CSV
-& $exe --limit-report --limitlog-db D:\copy\limitlog.sqlite   # a copy
+macropad-sysmon report                                 # everything so far
+macropad-sysmon report --days 7                        # the last week
+macropad-sysmon report --since 2026-11-01              # from that date on
+macropad-sysmon report --csv C:\temp\limits            # also every table as CSV
+macropad-sysmon report --db D:\copy\limitlog.sqlite    # a copy
 ```
+
+With a host older than version 1.1.0, which doesn't have the command, run
+`fw16-sysmon.exe --limit-report` from an elevated terminal (`--report-days N`,
+`--export-csv DIR`, `--limitlog-db PATH`).
 
 The report reader is also a standalone script with no dependencies. With any
 Python 3.8 or newer, and no admin rights, it reads the live file or a copy:
@@ -108,7 +113,7 @@ Observed 61.5 h (the service running, the machine awake)
 ```
 
 **The header** says which file, which machine, which time window, and how much
-data. With a window (`--report-days`, or `--days` with the script), the
+data. With a window (`--days` or `--since`), the
 times that come from the daily tallies cover whole days, from midnight of the
 window's first day, so they can count up to a day more than the window. Those
 are Observed, busy and limited, each limit's primary and bound time, and
@@ -223,7 +228,7 @@ counts every kind of event, then lists the last ones.
 
 ### CSV export
 
-`--export-csv DIR` (or `--csv DIR` with the script) also writes every table
+`--csv DIR` also writes every table
 (samples, episodes, events, tallies) as CSV files, to open in a spreadsheet.
 The raw processor power tables are written as numeric columns too.
 

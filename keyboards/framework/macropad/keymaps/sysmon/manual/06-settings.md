@@ -15,16 +15,18 @@ C:\ProgramData\FW16Sysmon\sysmon.ini
 ## Editing it
 
 1. **Open it with administrator rights.** Only administrators can change the
-   file. The Start menu's **Edit settings (sysmon.ini)** opens it in Notepad
-   for reading. If saving fails, start Notepad with *Run as administrator* and
-   open the file from there.
+   file. `macropad-sysmon config edit`, typed in a terminal, opens it in
+   Notepad with the rights to save it. The Start menu's
+   **Edit settings (sysmon.ini)** opens it for reading; if saving fails
+   there, start Notepad with *Run as administrator* and open the file from
+   there.
 2. **Change a value.** Each setting has a comment above it that explains it
    and gives its unit. The file is grouped into sections such as `[colours]`
    and `[messages]`, and a setting must stay in its section.
 3. **Save.** Plain UTF-8 is fine, and so is Notepad's "UTF-8 with BOM".
    UTF-16 ("Unicode") isn't.
-4. **Restart the service**: Start menu → **Restart the service**. Changes
-   only take effect at a restart.
+4. **Restart the service**: Start menu → **Restart the service**, or
+   `macropad-sysmon service restart`. Changes only take effect at a restart.
 5. **Check it took.** Run the [self-test](05-the-host-program.md#self-test).
    Its *Settings file* line says how many settings were applied and names any
    that were ignored.
@@ -47,8 +49,8 @@ from your file. They still work, at their built-in defaults, but you won't
 see them or their comments. To get a fresh, fully commented file:
 
 1. Rename your `sysmon.ini`, for example to `sysmon.old.ini`.
-2. In an elevated terminal, run
-   `& "C:\Program Files\FW16 Macropad Sysmon\fw16-sysmon.exe" --write-default-config`.
+2. In a terminal, run `macropad-sysmon config write-default` (it asks for
+   administrator rights).
 3. Copy your changes from the old file into the new one, then restart the
    service.
 
@@ -404,7 +406,7 @@ Limit log: a long-term record of which limits bound, when, and under what condit
 
 | Setting | Default | Range | What it does |
 |---|---|---|---|
-| `LIMITLOG_ENABLE` | `1` | 0–1 | 1: keep the limit log, limitlog.sqlite beside this file: every limit that binds (raw, on battery too), when, for how long, and what the machine was doing. Read it with the Start menu's 'Limit report', or fw16-sysmon.exe --limit-report. |
+| `LIMITLOG_ENABLE` | `1` | 0–1 | 1: keep the limit log, limitlog.sqlite beside this file: every limit that binds (raw, on battery too), when, for how long, and what the machine was doing. Read it with the Start menu's 'Limit report', or macropad-sysmon report. |
 | `LIMITLOG_ACTIVE_S` | `2.0` | 0.4–600 | Seconds between samples while a limit binds or the CPU or dGPU is busy (and LIMITLOG_LINGER_S after). |
 | `LIMITLOG_IDLE_S` | `30.0` | 1–3600 | ...and otherwise. Each sample is roughly 1 KB. |
 | `LIMITLOG_LINGER_S` | `30.0` | 0–3600 | How long the busy cadence lasts after the last busy tick. |

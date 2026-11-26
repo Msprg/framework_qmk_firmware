@@ -61,8 +61,9 @@ No. It only observes. It never changes any processor or GPU setting.
 **What does the host send to the internet?**
 Nothing, in normal operation. Two exceptions, both ones you start yourself:
 winget installing `framework_tool` during Setup, if you tick that box, and the
-developer option `--fetch-lhm`, which downloads LibreHardwareMonitor from
-NuGet. The installed program already includes it.
+developer command `macropad-sysmon fetch-lhm` (or `--fetch-lhm`), which
+downloads LibreHardwareMonitor from NuGet into a source checkout. The
+installed program already includes it.
 
 ## Memory Integrity
 

@@ -8,8 +8,9 @@
   * every relative and root-relative link, image and #anchor resolves
     (anchors slugged the way GitHub does it);
   * every sysmon.ini setting named in backticks or in an ini block exists in
-    host/config.py, every --flag in build_parser() or limitreport.py, every
-    [cli] option in build_parser();
+    host/config.py, every --flag in build_parser(), limitreport.py or
+    macropad_sysmon.py, every [cli] option in build_parser();
+  * every `macropad-sysmon <command>` is a command its help lists;
   * every Start-menu item named in bold exists in installer.iss;
   * no absolute path into a user profile slipped in.
 
@@ -74,14 +75,21 @@ def sources():
             flags |= {a.value for a in call.args
                       if isinstance(a, ast.Constant) and str(a.value).startswith("--")}
     flags |= set(re.findall(r'add_argument\("(--[a-z-]+)"', read(os.path.join(HOST, "limitreport.py"))))
+    # macropad-sysmon: its commands are the lines of HELP that start with two
+    # spaces and a word (up to the "* needs administrator rights" footnote);
+    # its options are every --flag its source names
+    src = read(os.path.join(HOST, "macropad_sysmon.py"))
+    flags |= set(re.findall(r"(?<![\w-])(--[a-z][a-z0-9-]*)", src))
+    help_text = re.search(r'^HELP = f"""(.*?)^\* ', src, flags=re.S | re.M).group(1)
+    commands = set(re.findall(r"^  ([a-z][a-z-]+)", help_text, flags=re.M)) | {"help"}
     iss = read(os.path.join(HOST, "packaging", "installer.iss"))
     menu = {m.replace("{#AppName}", "FW16 Macropad Sysmon")
             for m in re.findall(r'Name: "\{group\}\\([^"]+)"', iss)}
-    return names, flags, menu
+    return names, flags, menu, commands
 
 
 def main():
-    names, flags, menu = sources()
+    names, flags, menu, commands = sources()
     cli = {f[2:] for f in flags}
     menu_heads = {m.split(" (")[0] for m in menu}
     problems = []
@@ -109,6 +117,8 @@ def main():
             problems.append(f"{base}: unknown flag {f}")
         for o in set(re.findall(r"^([a-z][a-z-]+)\s*=", text, flags=re.M)) - cli - KNOWN_OTHER:
             problems.append(f"{base}: unknown [cli] option {o}")
+        for c in set(re.findall(r"macropad-sysmon[ \t]+([a-z][a-z-]*)", text)) - commands:
+            problems.append(f"{base}: not a macropad-sysmon command: {c}")
         for item in re.findall(r"\*\*([^*]+)\*\*", text):
             item = " ".join(item.split())
             looks_like = item.split(" (")[0] in menu_heads or item.startswith(

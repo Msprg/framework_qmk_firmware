@@ -142,8 +142,9 @@ is the same as the lights-off key.
 
 The macropad has one data connection for VIA and the host. VIA and the
 running service normally coexist. If VIA behaves oddly while the service is
-running, stop the service while you use VIA (Start menu, or
-`sc.exe stop FW16Sysmon`), then start it again.
+running, stop the service while you use VIA (`macropad-sysmon service stop`),
+then start it again (Start menu → **Restart the service**, or
+`macropad-sysmon service start`).
 
 ## Entering the bootloader by hand
 

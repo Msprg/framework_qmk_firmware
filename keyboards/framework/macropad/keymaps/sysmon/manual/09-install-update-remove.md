@@ -67,6 +67,7 @@ Within a few seconds of the service starting, the bars appear on the pad.
 | Settings, log, limit log | `C:\ProgramData\FW16Sysmon\` |
 | The `FW16Sysmon` service | LocalSystem, starts automatically at boot |
 | Start menu folder | *FW16 Macropad Sysmon* (see [Start menu](05-the-host-program.md#start-menu)) |
+| The `macropad-sysmon` command | The program folder goes on the system PATH, from version 1.1.0 on. Terminals opened after installing find it. See [Command line](05-the-host-program.md#command-line). |
 
 ### Silent install
 
@@ -94,7 +95,8 @@ line tells you when the pad's firmware is older than the host.
 
 The installed program carries the matching firmware image. To put it on the
 pad, use **Start menu → Flash firmware onto the macropad**, or run
-`fw16-sysmon.exe --flash` in an elevated terminal. Then:
+`macropad-sysmon flash` in a terminal (it asks for administrator rights).
+Then:
 
 1. The service is paused, since the flasher needs the pad's data connection.
 2. The pad restarts into its bootloader, and a drive named **`RPI-RP2`**
@@ -104,7 +106,8 @@ pad, use **Start menu → Flash firmware onto the macropad**, or run
 5. The service is started again, and the bars return.
 
 The window says each step and waits for Enter at the end. To flash a
-different image, run `fw16-sysmon.exe --flash path\to\image.uf2`.
+different image, run `macropad-sysmon flash path\to\image.uf2`. (With a host
+older than version 1.1.0: `fw16-sysmon.exe --flash` in an elevated terminal.)
 
 **By hand**, if the automatic route fails or the pad runs firmware that can't
 take the command:
@@ -122,7 +125,9 @@ effect, lights on/off, VIA remaps) usually survive.
 ## Uninstalling
 
 **Settings → Apps → FW16 Macropad Sysmon → Uninstall**, or the *Uninstall*
-item in the Start menu. It stops and removes the service and the program.
+item in the Start menu. It stops and removes the service and the program,
+and takes the program folder off the system PATH, leaving the rest of the
+PATH as it was.
 At the end it asks:
 
 > Remove your settings and log as well?

@@ -43,36 +43,42 @@ since the program needs them.
 | **Uninstall FW16 Macropad Sysmon** | Removes the program. See [Uninstalling](09-install-update-remove.md#uninstalling). |
 
 The self-test, limit report, flash and restart windows wait for **Enter** at
-the end, so you can read the result.
+the end, so you can read the result. Everything here can also be typed in a
+terminal, with the [`macropad-sysmon` command](#command-line).
 
 ## Files
 
 | Where | What |
 |-------|------|
-| `C:\Program Files\FW16 Macropad Sysmon\` | The program (`fw16-sysmon.exe`), its bundled libraries, the firmware image `framework_macropad_sysmon.uf2`, and the technical `readme.md` |
+| `C:\Program Files\FW16 Macropad Sysmon\` | The program: `fw16-sysmon.exe` (the service and the Start-menu items run it) and `macropad-sysmon.exe` (the [command](#command-line); this folder is on the system PATH). Also its bundled libraries, the firmware image `framework_macropad_sysmon.uf2`, and the technical `readme.md`. |
 | `C:\ProgramData\FW16Sysmon\sysmon.ini` | [Settings](06-settings.md). Only administrators can change it. |
 | `C:\ProgramData\FW16Sysmon\sysmon.log` | The service log, rotated at 1 MB, keeping `sysmon.log.1` to `.3` |
 | `C:\ProgramData\FW16Sysmon\limitlog.sqlite` | The [limit log](07-limit-log.md). Anyone can read it, only the service writes it. |
 | `C:\ProgramData\FW16Sysmon\service-state.json` | What the service itself could see at its last start, used by the self-test |
+| `%LOCALAPPDATA%\FW16Sysmon\traces\` | LED traces written by `macropad-sysmon trace`, such as the [saves of the top-left key](04-keys-and-lighting.md#the-top-left-key-tap-or-hold-to-save-a-trace). One folder per Windows user. |
 
 `C:\ProgramData` is hidden by default. Type the path into Explorer's address
 bar.
 
 ## Controlling the service
 
-From the Start menu: **Restart the service**. From an **elevated** terminal
-(right-click Terminal → Run as administrator):
+From the Start menu: **Restart the service**. From a terminal:
 
 ```powershell
-sc.exe query FW16Sysmon      # is it running?
-sc.exe stop FW16Sysmon       # stop: the pad switches to its regular effect
-sc.exe start FW16Sysmon      # start: the bars come back
-& "C:\Program Files\FW16 Macropad Sysmon\fw16-sysmon.exe" --restart-service
+macropad-sysmon service            # installed? running?
+macropad-sysmon service stop       # stop: the pad switches to its regular effect
+macropad-sysmon service start      # start: the bars come back
+macropad-sysmon service restart    # stop and start, which applies an edited sysmon.ini
 ```
 
-Type `sc.exe`, not just `sc`. In Windows PowerShell, `sc` is short for
-`Set-Content`, so `sc stop FW16Sysmon` writes a file named `stop` instead of
-stopping the service. (In Command Prompt, plain `sc` works.)
+`stop`, `start` and `restart` need administrator rights: in a normal terminal
+the command asks (UAC), then carries on in that same terminal.
+
+Windows' own `sc.exe` works too, from an elevated terminal
+(`sc.exe stop FW16Sysmon`). Type `sc.exe`, not just `sc`. In Windows
+PowerShell, `sc` is short for `Set-Content`, so `sc stop FW16Sysmon` writes a
+file named `stop` instead of stopping the service. (In Command Prompt, plain
+`sc` works.)
 
 The Windows **Services** console (`services.msc`) lists it as `FW16Sysmon`,
 set to start automatically. To stop the pad being a monitor for a while
@@ -81,8 +87,9 @@ its startup type to *Manual* in the Services console.
 
 ## Self-test
 
-**Start menu → Self-test**, or `fw16-sysmon.exe --selftest`. It probes
-everything the program uses and prints one line per item:
+**Start menu → Self-test**, or `macropad-sysmon selftest` in a terminal (it
+asks for administrator rights). It probes everything the program uses and
+prints one line per item:
 
 ```text
 [ ok ]  works
@@ -121,18 +128,23 @@ self-test reports what the machine *can* do. It ignores switches in
 ## Live view
 
 The live view runs the program in a console and prints every update, which
-is the quickest way to see what the host sees. **Stop the service first.**
-Otherwise both write to the pad, the display jumps, and the console warns
-you:
+is the quickest way to see what the host sees. Only one program may drive the
+pad, so the service has to pause meanwhile.
+
+- **From a terminal:** `macropad-sysmon run --verbose` (it asks for
+  administrator rights). It pauses the service while it runs, and starts it
+  again when you press **Ctrl+C** or close the window.
+- **From the Start menu:** stop the service first
+  (`macropad-sysmon service stop`), then start **Live view (console)**. When
+  done, press **Ctrl+C**, and the pad switches to its regular effect. Start
+  the service again with **Restart the service**.
+
+If the service still runs, both write to the pad, the display jumps, and the
+console warns you:
 
 ```text
 WARNING: the FW16Sysmon service is also running and writing to the macropad.
 ```
-
-1. Stop the service: `sc.exe stop FW16Sysmon` in an elevated terminal.
-2. Start **Live view (console)** from the Start menu.
-3. When done, press **Ctrl+C**. The pad switches to its regular effect.
-4. Start the service again: **Restart the service**, or `sc.exe start FW16Sysmon`.
 
 At the start it lists the graphics adapters it found and how it classified
 them:
@@ -179,7 +191,9 @@ A line `Message to the pad: CPU STAPM 35W` appears when a limit is named.
 ## The log
 
 The service writes `C:\ProgramData\FW16Sysmon\sysmon.log` (**View log** in
-the Start menu). Each line starts with a date and time. It's quiet in normal
+the Start menu). In a terminal, `macropad-sysmon log` prints its last 40
+lines (`-n 200` for more), and `macropad-sysmon log -f` keeps printing what
+is added until Ctrl+C. Each line starts with a date and time. It's quiet in normal
 operation. It records starts and stops, what the host found, and anything
 that went wrong:
 
@@ -206,26 +220,44 @@ Restart the service. If the error repeats, the traceback is what to report.
 
 ## Command line
 
-Everything in the Start menu, and a little more, is available from an
-elevated terminal. The program is
-`"C:\Program Files\FW16 Macropad Sysmon\fw16-sysmon.exe"`.
+Setup puts the **`macropad-sysmon`** command on the system PATH, so a
+terminal opened after installing can run it from anywhere.
+`macropad-sysmon help` lists the commands, and `macropad-sysmon help report`
+(or any other command) explains one. The command comes with version 1.1.0 of
+the host program; with an older one, use the Start menu, or `fw16-sysmon.exe`
+as at the end of this section.
 
 | Command | Does |
 |---------|------|
-| `fw16-sysmon.exe --selftest` | The [self-test](#self-test). Add `--json` for machine-readable output. |
-| `fw16-sysmon.exe --verbose` | The [live view](#live-view) (stop the service first) |
-| `fw16-sysmon.exe --limit-report` | The [limit report](07-limit-log.md#the-report). Options: `--report-days N` (only the last N days), `--export-csv DIR` (also write every table as CSV), `--limitlog-db PATH` (read a copy of the log). |
-| `fw16-sysmon.exe --flash` | Flash the bundled firmware onto the pad. `--flash path\to\file.uf2` flashes a different image. |
-| `fw16-sysmon.exe --bootloader` | Only restart the pad into its bootloader (an `RPI-RP2` drive appears) |
-| `fw16-sysmon.exe --start-service` / `--stop-service` / `--restart-service` | Control the service |
-| `fw16-sysmon.exe --install-service` / `--uninstall-service` | Register or remove the service (the installer does this) |
-| `fw16-sysmon.exe --write-default-config` | Write a fresh, fully commented `sysmon.ini`, if none exists |
-| `fw16-sysmon.exe --config PATH` | Use a different settings file |
-| `fw16-sysmon.exe --version` | Print the version |
-| `fw16-sysmon.exe --help` | List every option |
+| `macropad-sysmon status` | The service's state, the host's version, and what the pad shows: its firmware, what it's displaying, and its boot animation |
+| `macropad-sysmon selftest` ¹ | The [self-test](#self-test). Add `--json` for machine-readable output. |
+| `macropad-sysmon run --verbose` ¹ | The [live view](#live-view), pausing the service meanwhile |
+| `macropad-sysmon log` | The end of [the log](#the-log). `-n N` for more lines, `-f` to follow it. |
+| `macropad-sysmon report` | The [limit report](07-limit-log.md#the-report). Options: `--days N` (only the last N days), `--since YYYY-MM-DD` (only from that date on), `--csv DIR` (also write every table as CSV), `--db PATH` (read a copy of the log). |
+| `macropad-sysmon service` | Whether the service is installed and running. `service stop`, `start` and `restart` ¹ [control it](#controlling-the-service); `service install` and `uninstall` ¹ register or remove it (Setup does this). |
+| `macropad-sysmon config` | Which `sysmon.ini` is read. `config edit` opens it in Notepad, with the rights to save it. `config write-default` ¹ writes a fresh, fully commented one, if none exists. |
+| `macropad-sysmon flash` ¹ | [Flash](09-install-update-remove.md#flashing-the-firmware) the bundled firmware onto the pad, pausing the service around it. `flash path\to\file.uf2` flashes a different image. |
+| `macropad-sysmon bootloader` | Only restart the pad into its bootloader (an `RPI-RP2` drive appears) |
+| `macropad-sysmon trace saved` | The [traces the top-left key saved](04-keys-and-lighting.md#the-top-left-key-tap-or-hold-to-save-a-trace). `trace saved last` writes the newest one out. |
+| `macropad-sysmon anim`, `text`, `msg`, `reboot` | The pad's preview tools: replay the boot animations, show text or a limit message, restart the pad. `macropad-sysmon help anim` and so on explain them. |
+| `macropad-sysmon version` | Print the version |
 
-The tuning options (`--max-led`, `--interval` and so on) also exist on the
-command line. For the service, set them in the
+¹ Needs administrator rights. In a normal terminal the command asks for them
+(UAC), then runs in that same terminal: its output, Ctrl+C and redirection
+(`macropad-sysmon selftest --json > selftest.json`) work as usual.
+`selftest` and `run` take `--no-elevate` to run without them, but then the
+processor's power table and the secondary sensors read nothing. Everything
+else needs no rights at all, and the pad's tools work while the service runs.
+
+`fw16-sysmon.exe` is still the service's program, and the Start-menu items
+run it. Its old options still work from an elevated terminal: `--selftest`,
+`--verbose`, `--limit-report`, `--flash`, `--bootloader`,
+`--restart-service` and so on. Typed in a normal terminal it opens a window
+of its own, so `macropad-sysmon` is the one to type. Typed to
+`macropad-sysmon`, an old option is pointed to its command.
+
+The tuning options (`--max-led`, `--interval` and so on) also exist:
+`macropad-sysmon run --help` lists them. For the service, set them in the
 [`[cli]` section of `sysmon.ini`](06-settings.md#command-line-defaults-cli)
 instead.
 

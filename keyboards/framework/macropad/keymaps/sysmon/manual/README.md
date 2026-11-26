@@ -69,7 +69,7 @@ Two keys worth remembering, both with **NumLock off**:
 4. [Keys and lighting controls](04-keys-and-lighting.md): both key layers, the
    RGB controls, VIA.
 5. [The host program](05-the-host-program.md): the service, the Start menu
-   items, files, the live view, the log, the command line.
+   items, files, the live view, the log, and the `macropad-sysmon` command.
 6. [Settings](06-settings.md): editing `sysmon.ini`, recipes for common
    changes, and every setting with its default.
 7. [The limit log](07-limit-log.md): the long-term record of what held the
@@ -140,4 +140,4 @@ reviews the commits made since the bookmark below, updates the chapters
 they affect, moves the bookmark, and opens a pull request. The bookmark is
 the last `macropad-sysmon` commit the manual reflects:
 
-<!-- manual-synced-to: 8067cdceb5 -->
+<!-- manual-synced-to: 7bb1d81e08 -->
