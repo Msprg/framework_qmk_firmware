@@ -768,16 +768,17 @@ def fig_warning(exe):
 
 def fig_rainbow(exe):
     """Power-up: animation 5 (Twinkle), the still rainbow, then the host
-    connects and the bars fade in over it; the laptop sleeps, the pad goes
-    dark, and the next power-up starts from dark."""
+    connects and the bars fade in over it; the laptop shuts down, the pad
+    goes dark, and the next power-up starts from dark. (A shutdown, not a
+    sleep: the manual promises a power-up after the one, not the other.)"""
     s = Script(exe)
     s.via(boot_replay(5))  # before the first frame: replaces the power-up pick
     s.wait(7500)           # gap 300 + Twinkle 2400 + hold 1800, then the still rainbow
     connect = s.t
     stream(s, lambda t: pad_rows(m_of(cpu=40, mem=58, igpu=20, temp_c=56)),
            connect + 4500, brightness=33)
-    sleep = s.t
-    s.suspend(True)
+    off = s.t
+    s.suspend(True)        # fwsim's way to a dark pad: nothing drawn, as unpowered
     s.wait(3000)
     end = s.t
     s.wait(2 * STEP_MS)
@@ -786,8 +787,8 @@ def fig_rainbow(exe):
     phases = [(0, 4500, "Power-up animation", "here 5, Twinkle: one of 22"),
               (4500, connect, "The boot rainbow", "dim and still, until the host connects"),
               (connect, connect + 2500, "The host connects", "the bars fade in over the rainbow"),
-              (connect + 2500, sleep, "The bars", None),
-              (sleep, end, "The laptop sleeps", "the pad goes dark until it powers up again")]
+              (connect + 2500, off, "The bars", None),
+              (off, end, "The laptop shuts down", "the pad goes dark until the next power-up")]
     return full_pad_story("From power-up to the bars", sm, end, phases, 5000)
 
 

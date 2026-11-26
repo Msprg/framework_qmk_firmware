@@ -39,7 +39,7 @@ shows a dim, still **rainbow**. It runs diagonally
 from red at the top-left key to violet at the bottom-right one. A short
 **animation** introduces it.
 
-![From power-up to the bars: animation 5 (Twinkle), the still rainbow, then the host connects and the bars fade in, until the laptop sleeps and the pad goes dark](img/rainbow.svg)
+![From power-up to the bars: animation 5 (Twinkle), the still rainbow, then the host connects and the bars fade in, until the laptop shuts down and the pad goes dark](img/rainbow.svg)
 
 The rainbow stays until the host program connects. The service starts with
 Windows, so that's normally around the time the sign-in screen appears. Then
