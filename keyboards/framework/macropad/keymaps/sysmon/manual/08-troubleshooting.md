@@ -276,8 +276,10 @@ Useful things to include:
   a wrong picture apart from the right picture shown wrongly. It works where
   nothing on the laptop can run, such as while Windows starts, and it catches
   glitches too quick to film. The pad keeps the last four saves through
-  power-off and reflashing. Reading them out takes a developer tool from the
-  source code that isn't part of the installed program, so say in your report
+  power-off and reflashing. Later, `macropad-sysmon trace saved last` writes
+  the newest one out as three files in `%LOCALAPPDATA%\FW16Sysmon\traces\`
+  (`macropad-sysmon trace saved` lists them all); attach those. With a host
+  older than version 1.1.0, which doesn't have the command, say in your report
   that you saved one, and about when. See
   [The top-left key](04-keys-and-lighting.md#the-top-left-key-tap-or-hold-to-save-a-trace)
   (firmware from 10 November 2026 on).

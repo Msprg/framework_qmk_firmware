@@ -90,12 +90,25 @@ save is done. The recording is the last ~13 seconds of what the pad's LEDs
 were sent.
 
 It's for reporting a display glitch seen at a time when no tool on the laptop
-can run, such as while Windows boots. The pad keeps the last four saves,
-through power-off and reflashing, and a developer tool on the laptop reads
-them out later (`bootanim_preview.py trace saved`, see the technical
-[readme](https://github.com/Msprg/framework_qmk_firmware/blob/macropad-sysmon/keyboards/framework/macropad/keymaps/sysmon/readme.md)). It works in both layers, whatever the keymap. The
-pad records only while its lights are on, so a save made with the lights off
-holds nothing from the dark stretch.
+can run, such as while Windows boots, or one too quick to film. The pad keeps
+the last four saves, through power-off and reflashing. To read them out
+later, in a terminal:
+
+```powershell
+macropad-sysmon trace saved          # list the saves: which power-up, and when after it
+macropad-sysmon trace saved last     # write out the newest one (or: trace saved 2)
+```
+
+That writes three files to `%LOCALAPPDATA%\FW16Sysmon\traces\`: a CSV with
+every value, a summary of what showed when, and a timeline picture.
+`macropad-sysmon trace save` saves one from the laptop, as the key does. The
+command needs no administrator rights, and the service can keep running. It
+comes with version 1.1.0 of the host program (see
+[Command line](05-the-host-program.md#command-line)).
+
+It works in both layers, whatever the keymap. The pad records only while its
+lights are on, so a save made with the lights off holds nothing from the dark
+stretch.
 
 > **Needs recent firmware**, from 10 November 2026 on. With older sysmon
 > firmware, the top-left key acts on press as usual, Esc auto-repeats, and
