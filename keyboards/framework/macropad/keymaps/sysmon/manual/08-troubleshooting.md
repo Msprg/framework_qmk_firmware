@@ -268,7 +268,19 @@ Useful things to include:
 - a few seconds of **live view** output while the problem shows (stop the
   service first);
 - what the pad showed, ideally a short phone video, because LEDs are hard to
-  describe.
+  describe;
+- for a glitch on the pad itself, a **saved trace**. Within about 13 seconds
+  of seeing it, **hold the top-left key for a second**. The whole pad flashes
+  white when the recording is saved. It holds exactly what the pad was told to
+  show over those seconds, frame by frame. With a video beside it, that tells
+  a wrong picture apart from the right picture shown wrongly. It works where
+  nothing on the laptop can run, such as while Windows starts, and it catches
+  glitches too quick to film. The pad keeps the last four saves through
+  power-off and reflashing. Reading them out takes a developer tool from the
+  source code that isn't part of the installed program, so say in your report
+  that you saved one, and about when. See
+  [The top-left key](04-keys-and-lighting.md#the-top-left-key-tap-or-hold-to-save-a-trace)
+  (firmware from 10 November 2026 on).
 
 Remove anything you'd rather not share. The log contains paths and adapter
 names, and the limit log contains process names.
