@@ -94,7 +94,10 @@ Two keys worth remembering, both with **NumLock off**:
 - Most figures move. They're drawn by the firmware's own code, run on a PC:
   what it sends the LEDs, frame by frame, shown on screen. Real LEDs still
   look different from a screen: greens come out much stronger, and dim keys
-  look dimmer. If your system is set to reduce motion, you see a still frame.
+  look dimmer. Each figure loops, and its end leads into its start the way
+  the pad would get there. Only the boot animations fade out before they
+  start over: the pad itself keeps the rainbow. If your system is set to
+  reduce motion, you see a still frame.
 
 ## Beyond this manual
 
@@ -112,7 +115,9 @@ Three scripts keep it in step with the code. All are standard-library Python
   figures. It compiles the firmware's `keymap.c`, unchanged, into a PC program
   ([`tools/fwsim/`](https://github.com/Msprg/framework_qmk_firmware/blob/macropad-sysmon/keyboards/framework/macropad/keymaps/sysmon/manual/tools/fwsim)), drives it the way the host does,
   and turns what the firmware sends the LEDs into animated SVGs. It needs
-  gcc (QMK MSYS has one). Rerun it when the firmware's display changes.
+  gcc (QMK MSYS has one). Rerun it when the firmware's display changes. It
+  fails if a figure no longer loops without a jump, and it names any caption
+  shown too briefly to read.
 - [`img/figures.py`](https://github.com/Msprg/framework_qmk_firmware/blob/macropad-sysmon/keyboards/framework/macropad/keymaps/sysmon/manual/img/figures.py) draws the one still figure, and
   holds the drawing helpers both scripts share.
 - [`tools/settings_tables.py`](https://github.com/Msprg/framework_qmk_firmware/blob/macropad-sysmon/keyboards/framework/macropad/keymaps/sysmon/manual/tools/settings_tables.py) regenerates the

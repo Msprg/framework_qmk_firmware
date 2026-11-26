@@ -39,7 +39,7 @@ shows a dim, still **rainbow**. It runs diagonally
 from red at the top-left key to violet at the bottom-right one. A short
 **animation** introduces it.
 
-![From power-up to the bars: animation 5 (Twinkle), the still rainbow, then the host connects and the bars fade in](img/rainbow.svg)
+![From power-up to the bars: animation 5 (Twinkle), the still rainbow, then the host connects and the bars fade in, until the laptop sleeps and the pad goes dark](img/rainbow.svg)
 
 The rainbow stays until the host program connects. The service starts with
 Windows, so that's normally around the time the sign-in screen appears. Then
@@ -62,7 +62,8 @@ over 22 power-ups you see every animation once, in a random order, and never
 the same one twice in a row. The random details (where sparks land, how the
 fire flickers) are new every time.
 
-Here they all are, numbered as in the table below, each as the pad plays it:
+Here they all are, numbered as in the table below, each as the pad plays it.
+Each one fades out before it starts over; the pad itself keeps the rainbow:
 
 ![Boot animation 1](img/boot-01.svg)
 ![Boot animation 2](img/boot-02.svg)
@@ -136,7 +137,7 @@ pad shows the **disconnect warning**, black and yellow caution stripes, for
 **10 seconds**. Then it falls back to the regular RGB effect. If the host
 comes back during the warning, the bars fade back in.
 
-![The disconnect warning: diagonal yellow bands](img/warning.svg)
+![The disconnect warning: the bars stop, diagonal yellow bands for 10 seconds, the regular effect, then the host starts again and the bars cut back in](img/warning.svg)
 
 The warning exists to be noticed. A pad that silently stops being a monitor
 looks just like one showing an idle system. If you see the stripes, the host

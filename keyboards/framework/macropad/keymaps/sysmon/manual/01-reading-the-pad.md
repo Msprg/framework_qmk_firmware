@@ -54,7 +54,7 @@ brightness, which you set with the keys or VIA (see
 
 Rows move in five distinct ways, and each one means something different:
 
-![Each rhythm on a row of keys, beside the brightness the firmware gives it over time](img/rhythms.svg)
+![Each rhythm on a row of keys, beside a scrolling chart of the brightness the firmware gives it, newest at the right](img/rhythms.svg)
 
 | Rhythm | Looks like | Means |
 |--------|------------|-------|
